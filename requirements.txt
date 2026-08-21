@@ -1,0 +1,9 @@
+# PyTorch 请根据服务器 NVIDIA 驱动和 CUDA 环境单独安装。
+numpy
+scipy
+matplotlib
+medpy
+tensorboard
+tqdm
+pytest
+
