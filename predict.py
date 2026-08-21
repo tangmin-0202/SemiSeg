@@ -30,6 +30,8 @@ def Predict(args,model=None):
 
     if model is None:
         model = Unet(in_channels=args.in_channels, num_classes=args.num_classes, n_filters=getattr(args, 'n_filters', 16)).to(args.device)
+    else:
+        model = model.to(args.device)
     model_name = getattr(args, 'model_type', 'unet')
     model.load_state_dict(torch.load(args.model_path, map_location=args.device, weights_only=True))
     model.eval()
@@ -66,12 +68,11 @@ def Predict(args,model=None):
 
 
             for cls_id in range(1, args.num_classes):
-        
-                    dice, _, _, _ = calculate_metric_per_case(
-                        (pred_volume == cls_id).astype(np.uint8),
-                        (label == cls_id).astype(np.uint8)
-                    )
-                    class_results[cls_id].append(dice)
+                gt_mask = (label == cls_id).astype(np.uint8)
+                if gt_mask.sum() == 0:
+                    continue
+                dice, _, _, _ = calculate_metric_per_case((pred_volume == cls_id).astype(np.uint8), gt_mask)
+                class_results[cls_id].append(dice)
 
     print(f"\n--- {model_name.upper()} 最终 3D 预测结果 ---")
     overall_dices = []

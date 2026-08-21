@@ -80,6 +80,8 @@ python predict.py \
 
 权重必须由相同 `in_channels`、`num_classes` 和 `n_filters` 的普通 UNet 生成。默认值分别为 `1`、`9` 和 `16`。
 
+预测汇总 Dice 时只统计 GT 中实际存在的器官，避免缺失器官的空掩码将平均分虚假抬高。
+
 ## 本地验证
 
 无需真实医学数据即可运行 CPU 冒烟测试：

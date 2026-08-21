@@ -262,7 +262,7 @@ def Trainer(args, model, train_loader, val_loader, train_dataset,val_dataset,opt
 
                         # 保持原验证规则：只在 GT 存在该器官的切片上计算 Dice
                         if gt_has_class:
-                            dice, _, _, _ = calculate_metric_per_case(pred_mask, gt_mask)
+                            dice = calculate_metric_per_case(pred_mask, gt_mask, isVal=True)
                             val_dice_list[cls_id].append(dice)
 
         # 汇总验证指标

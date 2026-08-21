@@ -23,6 +23,15 @@ def resolve_device(device_name):
         raise RuntimeError('已指定 CUDA，但当前 PyTorch 无法使用 CUDA；请检查 NVIDIA 驱动和 PyTorch CUDA 版本。')
     return device
 
+
+def create_dataloaders(args, train_dataset, val_dataset, device):
+    if len(train_dataset) == 0 or len(val_dataset) == 0:
+        raise ValueError('训练集和验证集不能为空')
+    pin_memory = device.type == 'cuda'
+    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=pin_memory)
+    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=pin_memory)
+    return train_loader, val_loader
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Stage 0 联合流水线总启动器")
     # 全局及训练参数
@@ -54,9 +63,7 @@ if __name__ == '__main__':
 
     train_dataset = BaseDataset(args.data_path_train, split='train', transform=RandomGenerator())
     val_dataset = BaseDataset(args.data_path_train, split='val', transform=ToTensor())
-    pin_memory = device.type == 'cuda'
-    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=pin_memory)
-    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=pin_memory)
+    train_loader, val_loader = create_dataloaders(args, train_dataset, val_dataset, device)
     model = Unet(in_channels=args.in_channels, num_classes=args.num_classes).to(args.device)
 
     # 3. 初始化优化器

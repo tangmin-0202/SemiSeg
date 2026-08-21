@@ -194,7 +194,7 @@ class Encoder(nn.Module):
 
 
 class Decoder(nn.Module):
-    def __init__(self,num_classes=9,n_filters=16,normalization='none',has_dropout=False,up_type=0):
+    def __init__(self,num_classes=9,n_filters=16,has_dropout=False):
         super().__init__()
         self.has_dropout = has_dropout
 
@@ -249,7 +249,7 @@ class Unet(nn.Module):
         super().__init__()
 
         self.encoder = Encoder(n_channels=in_channels,n_classes=num_classes,n_filters=n_filters,normalization=normalization,has_dropout=has_dropout)
-        self.decoder = Decoder(num_classes=num_classes,n_filters=n_filters,normalization=normalization,has_dropout=has_dropout,up_type=0)
+        self.decoder = Decoder(num_classes=num_classes,n_filters=n_filters,has_dropout=has_dropout)
 
     def forward(self, image):
         features = self.encoder(image)
