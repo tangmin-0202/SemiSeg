@@ -90,4 +90,3 @@ python -m py_compile train.py trainer.py predict.py model/Unet.py utils/losses.p
 ```
 
 测试覆盖模型输出形状、损失反向传播、一轮训练权重保存、权重重新加载、三维逐切片预测、CUDA 配置检查和无文本模块运行依赖。
-
