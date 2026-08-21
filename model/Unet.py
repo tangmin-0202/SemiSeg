@@ -218,7 +218,7 @@ class Decoder(nn.Module):
 
 
 
-    def forward(self, features, txt_embed):
+    def forward(self, features):
         x1, x2, x3, x4, x5 = features
         # x5, attention_map = self.text_attention(x5, txt_embed)
         # feats_x5 = self.projection_head(x5)
@@ -243,25 +243,14 @@ class Decoder(nn.Module):
 
 
 class Unet(nn.Module):
-    """
-    一个共享 Encoder + 两个 Decoder，与上传的 MC_Clip_3D 接口保持一致。
+    """用于九类二维分割的普通 UNet。"""
 
-    forward 返回：
-        outputs = [out_seg1, out_seg2]
-        feats   = [feats_1, feats_2]
-        attention_maps = [attn_1, attn_2]
-    """
-
-    def __init__(self,args,in_channels=1,num_classes=9, n_filters=16, normalization="batchnorm",has_dropout=False):
+    def __init__(self,in_channels=1,num_classes=9, n_filters=16, normalization="batchnorm",has_dropout=False):
         super().__init__()
 
-        self.encoder = Encoder(in_channels=in_channels,n_classes=num_classes,n_filters=n_filters,normalization=normalization,has_dropout=has_dropout)
-        self.decoder1 = Decoder(num_classes=num_classes,n_filters=n_filters,normalization='none',has_dropout=has_dropout,up_type=0)
-        # self.decoder2 = Decoder(num_classes=num_classes,n_filters=n_filters,normalization='none',has_dropout=has_dropout,up_type=1)
+        self.encoder = Encoder(n_channels=in_channels,n_classes=num_classes,n_filters=n_filters,normalization=normalization,has_dropout=has_dropout)
+        self.decoder = Decoder(num_classes=num_classes,n_filters=n_filters,normalization=normalization,has_dropout=has_dropout,up_type=0)
 
     def forward(self, image):
         features = self.encoder(image)
-        out_seg1 = self.decoder1(features)
-        # out_seg2, feats_2, attn_2 = self.decoder2(features)
-
-        return out_seg1
+        return self.decoder(features)
