@@ -87,11 +87,17 @@ def save_final_training_curves(history, class_dice_history, id_to_text, save_dir
 
 def Trainer(args, model, train_loader, val_loader, train_dataset,val_dataset,optimizer):
     # 初始化损失函数    ce_loss = nn.CrossEntropyLoss()
+    if args.epoch <= 0:
+        raise ValueError("epoch 必须大于 0")
+    if len(train_loader) == 0 or len(val_loader) == 0:
+        raise ValueError("训练集和验证集不能为空")
+
     dice_loss = DiceLoss(n_classes=args.num_classes, ignore_bg=True)
     ce_loss = nn.CrossEntropyLoss()
     max_iterations = args.epoch * len(train_loader)
     iter_num = 0
-    best_val_dice = 0.0
+    best_val_dice = -1.0
+    save_path = None
     os.makedirs(args.snapshot_path, exist_ok=True)
     # TensorBoard 日志目录
     tensorboard_dir = os.path.join(args.snapshot_path, 'tensorboard')
@@ -259,8 +265,9 @@ def Trainer(args, model, train_loader, val_loader, train_dataset,val_dataset,opt
                             dice, _, _, _ = calculate_metric_per_case(pred_mask, gt_mask)
                             val_dice_list[cls_id].append(dice)
 
-        # 汇总验证指标        epoch_dices = [np.mean(val_dice_list[i]) for i in range(1, args.num_classes) if len(val_dice_list[i]) > 0]
-        mean_dice = np.mean(dice) if dice else 0.0
+        # 汇总验证指标
+        epoch_dices = [np.mean(val_dice_list[i]) for i in range(1, args.num_classes) if len(val_dice_list[i]) > 0]
+        mean_dice = float(np.mean(epoch_dices)) if epoch_dices else 0.0
 
         class_mean_dices = {}
         logger.info('-' * 80)
@@ -324,6 +331,12 @@ def Trainer(args, model, train_loader, val_loader, train_dataset,val_dataset,opt
                 float(class_mean_dices.get(cls_id, 0.0))
             )
 
+        history['epoch'].append(epoch + 1)
+        history['train_loss'].append(avg_train_loss)
+        history['ce_loss'].append(avg_ce_loss)
+        history['dice_loss'].append(avg_dice_loss)
+        history['mean_val_dice'].append(mean_dice)
+
         if mean_dice > best_val_dice:
             best_val_dice = mean_dice
             save_path = os.path.join(args.snapshot_path, f'Stage0_Best_Epoch_{epoch + 1}_Dice_{mean_dice:.4f}.pth')
@@ -339,6 +352,9 @@ def Trainer(args, model, train_loader, val_loader, train_dataset,val_dataset,opt
     )
 
     writer.close()
+
+    if save_path is None:
+        raise RuntimeError("训练结束但未生成模型权重")
 
     logger.info(
         'TensorBoard 日志目录 -> %s',
