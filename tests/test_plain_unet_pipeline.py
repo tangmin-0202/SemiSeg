@@ -7,6 +7,7 @@ from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
 from model.Unet import Unet
+from predict import Predict
 from trainer import Trainer
 
 
@@ -42,3 +43,17 @@ def test_trainer_completes_one_cpu_epoch_and_saves_loadable_weights(tmp_path):
     assert checkpoint
     assert Path(checkpoint).is_file()
     model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
+
+
+def test_predict_loads_plain_unet_checkpoint_without_model_type(tmp_path):
+    model = Unet(in_channels=1, num_classes=9, n_filters=4)
+    checkpoint = tmp_path / "model.pth"
+    torch.save(model.state_dict(), checkpoint)
+    test_dir = tmp_path / "test"
+    test_dir.mkdir()
+    np.savez(test_dir / "case.npz", image=np.zeros((2, 32, 32), dtype=np.float32), label=np.zeros((2, 32, 32), dtype=np.int64))
+    args = SimpleNamespace(model_path=str(checkpoint), data_path_test=str(test_dir), in_channels=1, num_classes=9, patch_size=32, device=torch.device("cpu"), n_filters=4)
+
+    results = Predict(args)
+
+    assert set(results) == set(range(1, 9))
