@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader, Dataset
 from model.Unet import Unet
 from predict import Predict
 from trainer import Trainer
+from utils.losses import DiceLoss
 
 
 class TinyDataset(Dataset):
@@ -29,6 +30,10 @@ def test_plain_unet_forward_returns_nine_class_logits():
     images = torch.randn(2, 1, 32, 32)
     logits = model(images)
     assert logits.shape == (2, 9, 32, 32)
+    labels = torch.randint(0, 9, (2, 32, 32))
+    loss = nn.CrossEntropyLoss()(logits, labels) + DiceLoss(n_classes=9)(logits, labels)
+    loss.backward()
+    assert model.decoder.out_conv.weight.grad is not None
 
 
 def test_trainer_completes_one_cpu_epoch_and_saves_loadable_weights(tmp_path):
