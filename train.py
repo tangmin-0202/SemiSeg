@@ -9,13 +9,19 @@ import argparse
 import numpy as np
 import torch
 from torch.utils.data import DataLoader
-from torchvision import transforms
 
 from dataloader.dataset import BaseDataset
 from model.Unet import Unet
 from trainer import Trainer
 import predict
 from utils.transforms import ToTensor, RandomGenerator
+
+
+def resolve_device(device_name):
+    device = torch.device(device_name)
+    if device.type == 'cuda' and not torch.cuda.is_available():
+        raise RuntimeError('已指定 CUDA，但当前 PyTorch 无法使用 CUDA；请检查 NVIDIA 驱动和 PyTorch CUDA 版本。')
+    return device
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Stage 0 联合流水线总启动器")
@@ -29,24 +35,28 @@ if __name__ == '__main__':
     parser.add_argument('--device', type=str, default='cuda:0')
     parser.add_argument('--snapshot_path', type=str, default='./Results')
     parser.add_argument('--seed', type=int, default=42)
+    parser.add_argument('--num_workers', type=int, default=4)
 
     # 预测专属参数（给 Predict 模块准备）
     parser.add_argument('--data_path_test', type=str, default='../Text-SemiSeg-2D/data_2D/synapsetest')
     parser.add_argument('--patch_size', type=int, default=224)
     args = parser.parse_args()
 
+    random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-    torch.cuda.manual_seed(args.seed)
-    device = torch.device(args.device)
+    device = resolve_device(args.device)
+    if device.type == 'cuda':
+        torch.cuda.manual_seed_all(args.seed)
     args.device = device
 
 
 
     train_dataset = BaseDataset(args.data_path_train, split='train', transform=RandomGenerator())
     val_dataset = BaseDataset(args.data_path_train, split='val', transform=ToTensor())
-    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=4, pin_memory=True)
-    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=4)
+    pin_memory = device.type == 'cuda'
+    train_loader = DataLoader(train_dataset, batch_size=args.batch_size, shuffle=True, num_workers=args.num_workers, pin_memory=pin_memory)
+    val_loader = DataLoader(val_dataset, batch_size=args.batch_size, shuffle=False, num_workers=args.num_workers, pin_memory=pin_memory)
     model = Unet(in_channels=args.in_channels, num_classes=args.num_classes).to(args.device)
 
     # 3. 初始化优化器

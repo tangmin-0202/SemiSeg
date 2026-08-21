@@ -18,6 +18,12 @@ from utils.transforms import ToTensor
 from utils.utils import calculate_metric_per_case
 
 
+def resolve_device(device_name):
+    device = torch.device(device_name)
+    if device.type == 'cuda' and not torch.cuda.is_available():
+        raise RuntimeError('已指定 CUDA，但当前 PyTorch 无法使用 CUDA；请检查 NVIDIA 驱动和 PyTorch CUDA 版本。')
+    return device
+
 
 def Predict(args,model=None):
     print(f"\n--- 准备加载权重: {args.model_path} ---")           
@@ -97,7 +103,7 @@ if __name__ == '__main__':
     parser.add_argument('--device', type=str, default='cuda:0')
     args = parser.parse_args()
 
-    device = torch.device(args.device)
+    device = resolve_device(args.device)
     args.device = device
 
     Predict(args)

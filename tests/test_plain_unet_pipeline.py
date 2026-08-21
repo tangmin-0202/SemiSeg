@@ -1,7 +1,9 @@
+import ast
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
@@ -57,3 +59,28 @@ def test_predict_loads_plain_unet_checkpoint_without_model_type(tmp_path):
     results = Predict(args)
 
     assert set(results) == set(range(1, 9))
+
+
+def test_runtime_pipeline_has_no_text_module_dependencies():
+    forbidden = {"clip", "coop", "promptmaker", "textguidedattention2d"}
+    project_root = Path(__file__).resolve().parents[1]
+    for relative in ["train.py", "trainer.py", "predict.py", "model/Unet.py"]:
+        tree = ast.parse((project_root / relative).read_text(encoding="utf-8"))
+        identifiers = {node.id.lower() for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        imports = {node.module.lower() for node in ast.walk(tree) if isinstance(node, ast.ImportFrom) and node.module}
+        assert not (identifiers & forbidden)
+        assert not any(any(name in module for name in forbidden) for module in imports)
+
+
+def test_resolve_device_rejects_unavailable_cuda(monkeypatch):
+    from train import resolve_device
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    with pytest.raises(RuntimeError, match="CUDA"):
+        resolve_device("cuda:0")
+
+
+def test_resolve_device_accepts_cpu():
+    from train import resolve_device
+
+    assert resolve_device("cpu").type == "cpu"
